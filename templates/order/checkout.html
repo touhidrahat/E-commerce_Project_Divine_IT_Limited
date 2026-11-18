@@ -1,0 +1,130 @@
+{% extends '../base.html'%}
+{% load static %}
+{% block title %}Checkout{% endblock title %}
+
+{% block content %}
+
+<!-- Page Add Section Begin -->
+    <section class="page-add">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-4">
+                    <div class="page-breadcrumb">
+                        <h3>Checkout</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- Page Add Section End -->
+
+    <!-- Contact Section Begin -->
+    <div class="contact-section">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-12">
+                    <form id="checkout-form" class="contact-form" no-validate method="POST">
+                        {% csrf_token %}
+                        <div class="row">
+                            <div class="col-lg-6 py-2">
+                                <input name="first_name" type="text" placeholder="Enter first name">
+                                <small id="error_" class="text-danger"> </small>
+                            </div>
+                            <div class="col-lg-6 py-2">
+                                <input name="last_name" type="text" placeholder="Enter last name">
+                                <small id="error_last_name" class="text-danger"> </small>
+                            </div>
+                            <div class="col-lg-6 py-2">
+                                <input name="email" type="email" placeholder="Enter email address">
+                                <small id="error_email" class="text-danger"> </small>
+                            </div>
+                            <div class="col-lg-6 py-2">
+                                <input name="city" type="text" placeholder="Enter city">
+                                <small id="error_city" class="text-danger"> </small>
+                            </div>
+                            <div class="col-lg-6 py-2">
+                                <input name="zip_code" type="text" placeholder="Enter zip code">
+                                <small id="error_zip_code" class="text-danger"> </small>
+                            </div>
+                            <div class="col-lg-6 py-2">
+                                <input name="address" type="text" placeholder="Enter shipping address">
+                                <small id="error_address" class="text-danger"> </small>
+                            </div>
+
+                            <div class="col-lg-12 text-right">
+                                <button class="btn-block" type="submit">Pay</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+{% endblock content %}
+
+{% block extra_scripts %}
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const form = document.getElementById('checkout-form');
+    const csrfmiddlewaretoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+    const validateFormAndCheckout = async () => {
+        const url = '/checkout/';
+        try {
+            const formData = new FormData(form);
+
+            // Convert FormData to a plain object for easy logging
+            const formValues = {};
+            formData.forEach((value, key) => {
+                formValues[key] = value;
+            });
+
+            const response = await fetch(url, {
+                method: "POST",
+                headers: { 'X-CSRFToken': csrfmiddlewaretoken },
+                body: formData
+            });
+
+            const data = await response.json();
+
+            // Clear previous errors
+            document.querySelectorAll('[id^="error_"]').forEach(el => el.innerText = '');
+
+            if (data.message) {
+                console.log("Form is valid. Submitted values:", formValues);
+                console.log("Server response:", data);
+                return true;
+            } else {
+                console.log("Form is invalid. Displaying errors...");
+                console.log("Server response:", data);
+
+                if (data.error) {
+                    Object.keys(data.error).forEach(key => {
+                        const errorElement = document.getElementById(`error_${key}`);
+                        if (errorElement) errorElement.innerText = data.error[key].join(', ');
+                        console.log(`Field error - ${key}:`, data.error[key]);
+                    });
+                }
+                return false;
+            }
+        } catch (error) {
+            console.error("Fetch or JSON parsing error:", error);
+            return false;
+        }
+    };
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const formIsValid = await validateFormAndCheckout();
+        console.log("Form valid?", formIsValid);
+    });
+});
+</script>
+
+
+
+
+
+{% endblock extra_scripts %}
